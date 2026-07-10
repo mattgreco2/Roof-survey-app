@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1B2A4A">
+<title>Carolina Skyforge — Roof Survey</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --navy:#1B2A4A; --navy-light:#28406e; --orange:#E87722; --orange-dark:#c9631a;
+    --gray:#F5F5F5; --gray-mid:#dfe2e8; --text:#22283a; --muted:#6b7280;
+    --danger:#c0392b; --ok:#2f8f4e;
+    --sev-low:#4a90b8; --sev-med:#E87722; --sev-high:#c0392b; --sev-crit:#7a1f1f;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--gray);font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--text);}
+  body{padding-bottom:env(safe-area-inset-bottom);}
+  #app{display:flex;flex-direction:column;height:100vh;}
+  header{background:var(--navy);color:#fff;padding:14px 16px 10px;padding-top:calc(14px + env(safe-area-inset-top));flex-shrink:0;}
+  header h1{margin:0;font-size:17px;letter-spacing:.03em;font-weight:700;}
+  header .sub{margin-top:2px;font-size:11px;color:#aeb8cf;letter-spacing:.08em;text-transform:uppercase;}
+  header .rule{height:3px;background:var(--orange);margin-top:10px;border-radius:2px;}
+  nav{display:flex;background:#fff;border-bottom:1px solid var(--gray-mid);flex-shrink:0;overflow-x:auto;}
+  nav button{flex:1;min-width:80px;border:none;background:none;padding:12px 6px;font-size:12.5px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;}
+  nav button.active{color:var(--navy);border-bottom-color:var(--orange);}
+  main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;padding-bottom:40px;}
+  .card{background:#fff;border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .card h2{margin:0 0 12px;font-size:14px;color:var(--navy);text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid var(--orange);padding-bottom:8px;}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:10px 0 4px;}
+  label:first-child{margin-top:0;}
+  input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+    width:100%;padding:10px 11px;border:1.5px solid var(--gray-mid);border-radius:7px;font-size:15px;background:#fff;color:var(--text);font-family:inherit;
+  }
+  textarea{resize:vertical;min-height:70px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 18px;border-radius:8px;border:none;font-size:14.5px;font-weight:700;cursor:pointer;}
+  .btn-primary{background:var(--orange);color:#fff;}
+  .btn-primary:active{background:var(--orange-dark);}
+  .btn-navy{background:var(--navy);color:#fff;}
+  .btn-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--navy);}
+  .btn-danger{background:#fff;color:var(--danger);border:1.5px solid var(--danger);}
+  .btn-block{width:100%;}
+  .btn-sm{padding:7px 12px;font-size:12.5px;border-radius:6px;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;}
+  .muted{color:var(--muted);font-size:12.5px;}
+  .empty{text-align:center;padding:40px 16px;color:var(--muted);}
+  .empty .big{font-size:38px;margin-bottom:8px;}
+  /* Findings */
+  .finding-card{display:flex;gap:12px;background:#fff;border-radius:10px;padding:10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);align-items:flex-start;}
+  .finding-card img{width:78px;height:78px;object-fit:cover;border-radius:6px;flex-shrink:0;background:var(--gray);}
+  .finding-info{flex:1;min-width:0;}
+  .finding-info .title{font-weight:700;font-size:14px;color:var(--navy);}
+  .finding-info .meta{font-size:12px;color:var(--muted);margin-top:2px;}
+  .sev-badge{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;padding:2px 8px;border-radius:10px;margin-top:5px;text-transform:uppercase;letter-spacing:.03em;}
+  .sev-low{background:var(--sev-low);} .sev-medium{background:var(--sev-med);} .sev-high{background:var(--sev-high);} .sev-critical{background:var(--sev-crit);}
+  /* Library */
+  .lib-item{display:flex;justify-content:space-between;align-items:center;padding:11px 4px;border-bottom:1px solid var(--gray-mid);}
+  .lib-item:last-child{border-bottom:none;}
+  .lib-item .name{font-weight:600;font-size:14px;}
+  .lib-item .rec{font-size:12px;color:var(--muted);margin-top:2px;}
+  /* FAB */
+  .fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));background:var(--orange);color:#fff;border:none;width:58px;height:58px;border-radius:50%;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:20;}
+  /* Modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center;}
+  .modal{background:#fff;width:100%;max-height:92vh;border-radius:16px 16px 0 0;overflow-y:auto;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+  .modal-title{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:14px;}
+  .close-x{position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;color:var(--muted);}
+  /* Annotation */
+  #annotModal{padding:0;background:#000;}
+  .annot-stage{position:relative;width:100%;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;}
+  .annot-stage img,#drawCanvas{position:absolute;top:0;left:0;max-width:100%;max-height:100%;}
+  .annot-toolbar{background:#111;padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .tool-btn{background:#2a2a2a;color:#fff;border:2px solid transparent;border-radius:8px;padding:9px 12px;font-size:13px;font-weight:600;}
+  .tool-btn.active{border-color:var(--orange);background:#3a2a1a;}
+  .color-dot{width:26px;height:26px;border-radius:50%;border:2px solid #fff;}
+  .annot-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#111;color:#fff;}
+  .chip{display:inline-block;padding:5px 12px;border-radius:14px;font-size:12.5px;font-weight:600;border:1.5px solid var(--gray-mid);color:var(--text);background:#fff;margin:3px 4px 3px 0;}
+  .chip.selected{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .section-note{font-size:11.5px;color:var(--muted);margin-top:-4px;margin-bottom:10px;}
+  .footer-actions{display:flex;gap:10px;margin-top:16px;}
+  .stat{display:flex;justify-content:space-between;padding:6px 0;font-size:13.5px;border-bottom:1px dashed var(--gray-mid);}
+  .stat:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>CAROLINA SKYFORGE</h1>
+    <div class="sub">Commercial Roof Survey</div>
+    <div class="rule"></div>
+  </header>
+  <nav id="tabbar"></nav>
+  <main id="main"></main>
+  <button class="fab" id="fab" style="display:none;">+</button>
+</div>
+
+<script>
+/* ---------------- State ---------------- */
+const todayISO = new Date().toISOString().slice(0,10);
+const nowTime = new Date().toTimeString().slice(0,5);
+
+let state = {
+  project: { clientName:'', projectName:'', address:'', inspector:'', date:todayISO, time:nowTime,
+             weather:'', roofType:'', sqft:'', roofAge:'', stories:'', access:'' },
+  sections: [],   // [{id, name, budgetNotes}]
+  plans: { overall:{image:null,bounds:null,source:null}, bySection:{} },
+  findings: [],
+  capitalPlan: { fiveYear:{narrative:'',budget:''}, tenYear:{narrative:'',budget:''}, longTerm:{narrative:'',budget:''} },
+  overallRecommendations: '',
+  budgetNotes: ''
+};
+
+const DEFAULT_LIBRARY = [
+  {name:'Ponding water', severity:'medium', recommendation:'Evaluate drainage slope and clear/relocate obstructions; monitor for recurrence after rain events.', definition:'Water that remains on a roof surface longer than 48 hours after precipitation ends, typically caused by inadequate slope or obstructed drainage.'},
+  {name:'Membrane blistering', severity:'medium', recommendation:'Monitor blister size and count; recommend probe-cut evaluation if blisters increase in number or size.', definition:'Raised, bubble-like deformations in the membrane caused by trapped air or moisture vapor between plies or between the membrane and substrate.'},
+  {name:'Open or failed seam', severity:'high', recommendation:'Reseal or re-weld seam promptly to prevent water intrusion.', definition:'A joint between adjacent membrane sheets that has lost adhesion or weld integrity, creating a potential path for water entry.'},
+  {name:'Punctures / tears', severity:'high', recommendation:'Patch immediately; identify and remove root cause (foot traffic, debris, equipment).', definition:'Breaches through the membrane caused by impact, foot traffic, dropped tools, or wind-borne debris.'},
+  {name:'Flashing failure / separation', severity:'high', recommendation:'Repair or replace flashing and re-secure to substrate; inspect adjacent termination.', definition:'Loss of attachment or watertight integrity in the materials that seal membrane terminations at walls, curbs, and penetrations.'},
+  {name:'Debris accumulation', severity:'low', recommendation:'Remove debris and establish routine housekeeping schedule.', definition:'Foreign material on the roof surface that can abrade the membrane, obstruct drainage, or add unintended load.'},
+  {name:'Rusted / deteriorated metal', severity:'medium', recommendation:'Treat or replace deteriorated metal components; recoat as needed.', definition:'Corrosion or section loss in metal roof components such as copings, counterflashings, or equipment supports.'},
+  {name:'Vegetation growth', severity:'low', recommendation:'Remove vegetation and treat roots; inspect membrane beneath for damage.', definition:'Plant growth on the roof resulting from accumulated organic debris and retained moisture; root systems may compromise the membrane.'},
+  {name:'Displaced insulation / cover board', severity:'medium', recommendation:'Re-secure or replace displaced board; verify fastening pattern.', definition:'Insulation or cover board that has shifted, lost attachment, or shows facer deterioration beneath the membrane.'},
+  {name:'Failed pitch pan', severity:'high', recommendation:'Remove and refill pitch pan with appropriate sealant, or replace with manufactured boot.', definition:'A sealant-filled penetration pocket whose filler has cracked, shrunk, or separated from the penetration, allowing water entry.'},
+  {name:'Cracked / split membrane', severity:'high', recommendation:'Patch or replace affected membrane section; evaluate for underlying substrate movement.', definition:'Linear breaks in the membrane resulting from aging, thermal cycling, or movement of the substrate below.'},
+  {name:'Clogged drain / scupper', severity:'medium', recommendation:'Clear obstruction and install/verify strainer; confirm positive flow.', definition:'A roof drainage component obstructed by debris, preventing designed water discharge from the roof.'},
+  {name:'UV degradation / chalking', severity:'low', recommendation:'Monitor; consider recoat or replacement based on remaining membrane life.', definition:'Surface erosion or powdering of the membrane from prolonged ultraviolet exposure, indicating loss of the protective wear surface.'},
+  {name:'Fastener back-out', severity:'medium', recommendation:'Re-drive or replace fasteners; inspect surrounding membrane for damage.', definition:'Mechanical fasteners that have withdrawn from the deck or substrate, often telegraphing through or stressing the membrane.'},
+  {name:'Curb / equipment support deterioration', severity:'medium', recommendation:'Repair or rebuild curb; re-flash and seal to membrane.', definition:'Degradation of raised structures supporting rooftop equipment, compromising flashing integrity at those locations.'}
+];
+
+let library = [];
+let activeTab = 'project';
+let editingFindingId = null;
+
+/* ---------------- Persistence ----------------
+   Two layers:
+   1. Autosave to localStorage — protects against crashes/accidental close during a survey.
+   2. Export to the Files app (.json) — PERMANENT. Files survive clearing Safari cache/cookies.
+      Users should "Save to Files" at the end of every survey and to back up the library. */
+const LS_LIB = 'csf-deficiency-library-v1';
+const LS_STATE = 'csf-survey-autosave-v1';
+
+async function loadLibrary(){
+  try{
+    const raw = localStorage.getItem(LS_LIB);
+    library = raw ? JSON.parse(raw) : DEFAULT_LIBRARY.slice();
+  }catch(e){ library = DEFAULT_LIBRARY.slice(); }
+  if(!localStorage.getItem(LS_LIB)) await saveLibrary();
+}
+async function saveLibrary(){
+  try{ localStorage.setItem(LS_LIB, JSON.stringify(library)); }
+  catch(e){ console.error('save library failed', e); }
+}
+
+let autosaveTimer = null;
+function autosave(){
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(()=>{
+    try{ localStorage.setItem(LS_STATE, JSON.stringify(state)); }
+    catch(e){ /* quota exceeded — photos too large; user must export to Files */
+      console.warn('Autosave quota exceeded — export to Files to protect data.');
+    }
+  }, 800);
+}
+function restoreAutosave(){
+  try{
+    const raw = localStorage.getItem(LS_STATE);
+    if(!raw) return false;
+    const data = JSON.parse(raw);
+    if((data.findings && data.findings.length) || (data.project && (data.project.clientName || data.project.projectName))){
+      state = Object.assign(state, data);
+      if(!data.plans){
+        state.plans = { overall: data.plan || {image:null,bounds:null,source:null}, bySection:{} };
+      }
+      delete state.plan;
+      state.findings.forEach(f=>{ if(f.pin && !f.pins) f.pins = {overall:f.pin}; });
+      if(!state.sections) state.sections = [];
+      if(!state.capitalPlan) state.capitalPlan = {fiveYear:{narrative:'',budget:''},tenYear:{narrative:'',budget:''},longTerm:{narrative:'',budget:''}};
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function clearAutosave(){ localStorage.removeItem(LS_STATE); }
+
+/* ---------------- Tabs ---------------- */
+const TABS = [
+  {id:'project', label:'Project Info'},
+  {id:'plan', label:'Roof Plan'},
+  {id:'findings', label:'Findings'},
+  {id:'library', label:'Library'},
+  {id:'review', label:'Review & Export'}
+];
+
+function renderTabs(){
+  const bar = document.getElementById('tabbar');
+  bar.innerHTML = TABS.map(t=>`<button class="${activeTab===t.id?'active':''}" data-tab="${t.id}">${t.label}</button>`).join('');
+  bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{ activeTab=b.dataset.tab; render(); });
+}
+
+function render(){
+  renderTabs();
+  const fab = document.getElementById('fab');
+  fab.style.display = activeTab==='findings' ? 'block' : 'none';
+  fab.onclick = () => startNewFinding();
+  const main = document.getElementById('main');
+  if(activeTab==='project') main.innerHTML = projectView();
+  else if(activeTab==='plan') main.innerHTML = planView();
+  else if(activeTab==='findings') main.innerHTML = findingsView();
+  else if(activeTab==='library') main.innerHTML = libraryView();
+  else if(activeTab==='review') main.innerHTML = reviewView();
+  bindViewEvents();
+}
+
+/* ---------------- Project Info ---------------- */
+function projectView(){
+  const p = state.project;
+  return `
+  <div class="card">
+    <h2>Project Details</h2>
+    <label>Client Name</label>
+    <input type="text" id="f-clientName" value="${esc(p.clientName)}" placeholder="e.g. Charlotte Water">
+    <label>Project / Site Name</label>
+    <input type="text" id="f-projectName" value="${esc(p.projectName)}" placeholder="e.g. Mallard Creek Facility">
+    <label>Site Address</label>
+    <input type="text" id="f-address" value="${esc(p.address)}" placeholder="Street, City, State">
+    <label>Inspector Name</label>
+    <input type="text" id="f-inspector" value="${esc(p.inspector)}" placeholder="Your name">
+    <div class="row2">
+      <div><label>Date of Inspection</label><input type="date" id="f-date" value="${p.date}"></div>
+      <div><label>Time</label><input type="time" id="f-time" value="${p.time}"></div>
+    </div>
+    <label>Weather at Time of Inspection</label>
+    <input type="text" id="f-weather" value="${esc(p.weather)}" placeholder="e.g. 72°F, clear, light wind">
+  </div>
+  <div class="card">
+    <h2>Building Attributes</h2>
+    <div class="section-note">Leave blank anything that doesn't apply — empty fields won't appear in the report.</div>
+    <div class="row2">
+      <div><label>Roof System / Membrane</label>
+        <select id="f-roofType">
+          <option value="">— Select —</option>
+          ${['TPO','PVC','EPDM','BUR','SBS Modified Bitumen','APP Modified Bitumen','Metal','Spray Foam','Other'].map(o=>`<option ${p.roofType===o?'selected':''}>${o}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>Stories</label><input type="text" id="f-stories" value="${esc(p.stories)}"></div>
+    </div>
+    <label>Roof Area (sq ft)</label><input type="text" id="f-sqft" value="${esc(p.sqft)}">
+    <label>Approximate Roof Age</label>
+    <input type="text" id="f-roofAge" value="${esc(p.roofAge)}" placeholder="e.g. 12 years / installed 2014">
+    <label>Access Notes</label>
+    <textarea id="f-access" placeholder="Ladder, hatch, interior stair, permit required, etc.">${esc(p.access)}</textarea>
+  </div>
+  <div class="card">
+    <h2>Roof Sections</h2>
+    <div class="section-note">Define each independent roof area (e.g. "A — Main Roof", "B — Penthouse"). Findings and budgets are grouped by section in the report.</div>
+    <div id="sectionList">
+      ${state.sections.map((s,i)=>`
+        <div class="row" style="align-items:center;margin-bottom:8px;flex-wrap:nowrap;">
+          <input type="text" data-secname="${i}" value="${esc(s.name)}" placeholder="Section name" style="flex:1;">
+          <button class="btn btn-danger btn-sm" data-secdel="${i}">✕</button>
+        </div>`).join('') || '<div class="muted" style="margin-bottom:8px;">No sections yet — findings will be reported together.</div>'}
+    </div>
+    <button class="btn btn-ghost btn-block" id="addSectionBtn">+ Add Roof Section</button>
+  </div>`;
+}
+
+function bindProjectInputs(){
+  const map = {'f-clientName':'clientName','f-projectName':'projectName','f-address':'address','f-inspector':'inspector',
+    'f-date':'date','f-time':'time','f-weather':'weather','f-roofType':'roofType','f-stories':'stories',
+    'f-sqft':'sqft','f-roofAge':'roofAge','f-access':'access'};
+  Object.keys(map).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('input', ()=>{ state.project[map[id]] = el.value; autosave(); });
+  });
+  document.querySelectorAll('[data-secname]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{ state.sections[+inp.dataset.secname].name = inp.value; autosave(); });
+  });
+  document.querySelectorAll('[data-secdel]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const idx = +btn.dataset.secdel;
+      const sec = state.sections[idx];
+      const inUse = state.findings.some(f=>f.sectionId===sec.id);
+      if(inUse && !confirm('Findings are assigned to this section — they will become "Unassigned". Remove anyway?')) return;
+      state.findings.forEach(f=>{ if(f.sectionId===sec.id) f.sectionId=null; });
+      state.sections.splice(idx,1);
+      autosave(); render();
+    };
+  });
+  const addBtn = document.getElementById('addSectionBtn');
+  if(addBtn) addBtn.onclick = ()=>{
+    const letter = String.fromCharCode(65 + state.sections.length);
+    state.sections.push({id:'s'+Date.now(), name:letter+' — ', budgetNotes:''});
+    autosave(); render();
+    const inputs = document.querySelectorAll('[data-secname]');
+    if(inputs.length) inputs[inputs.length-1].focus();
+  };
+}
+
+/* ---------------- Findings list ---------------- */
+function findingsView(){
+  if(state.findings.length===0){
+    return `<div class="empty"><div class="big">📋</div><div>No findings yet.</div>
+    <div class="muted" style="margin-top:6px;">Tap the + button to photograph and log a deficiency.</div></div>`;
+  }
+  const groups = state.sections.map(s=>({sec:s, items:state.findings.filter(f=>f.sectionId===s.id)}));
+  const unassigned = state.findings.filter(f=>!f.sectionId || !state.sections.some(s=>s.id===f.sectionId));
+  if(unassigned.length) groups.push({sec:{name: state.sections.length? 'Unassigned':''}, items:unassigned});
+  let html='';
+  groups.forEach(g=>{
+    if(!g.items.length) return;
+    if(g.sec.name) html += `<div style="font-size:12px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.06em;margin:14px 2px 8px;">${esc(g.sec.name)}</div>`;
+    html += g.items.map(f=>{
+      const i = state.findings.indexOf(f);
+      return `<div class="finding-card" data-edit="${f.id}">
+        <img src="${f.image}">
+        <div class="finding-info">
+          <div class="title">${i+1}. ${esc(f.deficiency||'Untitled finding')}</div>
+          <div class="meta">${esc(f.location||'No location noted')}</div>
+          <span class="sev-badge sev-${f.severity}">${f.severity}</span>
+        </div>
+      </div>`;
+    }).join('');
+  });
+  return html;
+}
+
+function bindFindingsEvents(){
+  document.querySelectorAll('[data-edit]').forEach(el=>{
+    el.onclick = ()=> openFindingDetail(el.dataset.edit);
+  });
+}
+
+function startNewFinding(){
+  const input = document.createElement('input');
+  input.type='file'; input.accept='image/*'; input.capture='environment';
+  input.onchange = (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=> openAnnotator(reader.result);
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+/* ---------------- Annotation Modal ---------------- */
+let annotHistory = [];
+let annotColor = '#E8322B';
+let annotTool = 'pen';
+let annotBaseImg = null;
+let drawing = false, currentStroke = null;
+
+function openAnnotator(imgDataUrl){
+  annotBaseImg = imgDataUrl;
+  annotHistory = [];
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-backdrop';
+  overlay.id = 'annotModal';
+  overlay.innerHTML = `
+    <div class="modal" style="border-radius:0;height:100vh;max-height:100vh;display:flex;flex-direction:column;">
+      <div class="annot-top">
+        <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:#fff;" id="annotCancel">Cancel</button>
+        <div style="font-weight:700;">Annotate Photo</div>
+        <button class="btn btn-primary btn-sm" id="annotDone">Use Photo</button>
+      </div>
+      <div class="annot-stage" id="stage" style="flex:1;">
+        <img id="baseImg" src="${imgDataUrl}">
+        <canvas id="drawCanvas"></canvas>
+      </div>
+      <div class="annot-toolbar">
+        <button class="tool-btn active" data-tool="pen">✏️ Pen</button>
+        <button class="tool-btn" data-tool="arrow">↗ Arrow</button>
+        <button class="tool-btn" data-tool="circle">◯ Circle</button>
+        <button class="tool-btn" data-tool="text">🔤 Text</button>
+        <span class="color-dot" style="background:#E8322B" data-color="#E8322B"></span>
+        <span class="color-dot" style="background:#FFD400" data-color="#FFD400"></span>
+        <span class="color-dot" style="background:#E87722" data-color="#E87722"></span>
+        <span class="color-dot" style="background:#FFFFFF" data-color="#FFFFFF"></span>
+        <button class="tool-btn" id="undoBtn">↺ Undo</button>
+        <button class="tool-btn" id="clearBtn">🗑 Clear</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const img = document.getElementById('baseImg');
+  const canvas = document.getElementById('drawCanvas');
+  const stage = document.getElementById('stage');
+
+  function sizeCanvas(){
+    const r = img.getBoundingClientRect();
+    canvas.style.width = r.width+'px'; canvas.style.height = r.height+'px';
+    canvas.style.left = (r.left - stage.getBoundingClientRect().left)+'px';
+    canvas.style.top = (r.top - stage.getBoundingClientRect().top)+'px';
+    canvas.width = r.width; canvas.height = r.height;
+    redrawAll();
+  }
+  img.onload = sizeCanvas;
+  if(img.complete) sizeCanvas();
+  window.addEventListener('resize', sizeCanvas);
+
+  const ctx = canvas.getContext('2d');
+  function redrawAll(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    annotHistory.forEach(s=>drawStroke(ctx,s));
+  }
+  function drawStroke(ctx,s){
+    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = 4; ctx.lineCap='round'; ctx.lineJoin='round';
+    if(s.type==='pen'){
+      ctx.beginPath();
+      s.points.forEach((p,i)=> i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+      ctx.stroke();
+    } else if(s.type==='circle'){
+      const rx=(s.x2-s.x1)/2, ry=(s.y2-s.y1)/2;
+      ctx.beginPath();
+      ctx.ellipse(s.x1+rx, s.y1+ry, Math.abs(rx), Math.abs(ry), 0,0,2*Math.PI);
+      ctx.stroke();
+    } else if(s.type==='arrow'){
+      drawArrow(ctx, s.x1,s.y1,s.x2,s.y2);
+    } else if(s.type==='text'){
+      ctx.font='bold 20px -apple-system,Arial'; ctx.fillText(s.text, s.x1, s.y1);
+    }
+  }
+  function drawArrow(ctx,x1,y1,x2,y2){
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    const ang = Math.atan2(y2-y1,x2-x1);
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-16*Math.cos(ang-0.4), y2-16*Math.sin(ang-0.4));
+    ctx.lineTo(x2-16*Math.cos(ang+0.4), y2-16*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fill();
+  }
+  function getPos(e){
+    const r = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return {x: t.clientX - r.left, y: t.clientY - r.top};
+  }
+  function start(e){
+    e.preventDefault();
+    const p = getPos(e);
+    if(annotTool==='text'){
+      const txt = prompt('Enter label text:');
+      if(txt){ annotHistory.push({type:'text', x1:p.x, y1:p.y, text:txt, color:annotColor}); redrawAll(); }
+      return;
+    }
+    drawing = true;
+    if(annotTool==='pen') currentStroke = {type:'pen', points:[p], color:annotColor};
+    else currentStroke = {type:annotTool, x1:p.x, y1:p.y, x2:p.x, y2:p.y, color:annotColor};
+  }
+  function move(e){
+    if(!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    if(annotTool==='pen') currentStroke.points.push(p);
+    else { currentStroke.x2=p.x; currentStroke.y2=p.y; }
+    redrawAll(); drawStroke(ctx,currentStroke);
+  }
+  function end(e){
+    if(!drawing) return;
+    drawing = false;
+    annotHistory.push(currentStroke); currentStroke=null; redrawAll();
+  }
+  canvas.addEventListener('mousedown',start); canvas.addEventListener('mousemove',move); window.addEventListener('mouseup',end);
+  canvas.addEventListener('touchstart',start,{passive:false}); canvas.addEventListener('touchmove',move,{passive:false}); canvas.addEventListener('touchend',end);
+
+  overlay.querySelectorAll('.tool-btn[data-tool]').forEach(b=>{
+    b.onclick = ()=>{
+      annotTool = b.dataset.tool;
+      overlay.querySelectorAll('.tool-btn[data-tool]').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+    };
+  });
+  overlay.querySelectorAll('.color-dot').forEach(d=>{
+    d.onclick = ()=>{ annotColor = d.dataset.color; };
+  });
+  document.getElementById('undoBtn').onclick = ()=>{ annotHistory.pop(); redrawAll(); };
+  document.getElementById('clearBtn').onclick = ()=>{ annotHistory=[]; redrawAll(); };
+  document.getElementById('annotCancel').onclick = ()=> overlay.remove();
+  document.getElementById('annotDone').onclick = ()=>{
+    const out = document.createElement('canvas');
+    out.width = img.naturalWidth; out.height = img.naturalHeight;
+    const octx = out.getContext('2d');
+    octx.drawImage(img,0,0,out.width,out.height);
+    const scaleX = out.width / canvas.width, scaleY = out.height / canvas.height;
+    octx.save(); octx.scale(scaleX,scaleY);
+    annotHistory.forEach(s=>drawStroke(octx,s));
+    octx.restore();
+    const finalImg = out.toDataURL('image/jpeg', 0.85);
+    overlay.remove();
+    openFindingForm(finalImg, null);
+  };
+}
+
+/* ---------------- Finding detail form ---------------- */
+function openFindingForm(imageDataUrl, existingId){
+  const existing = existingId ? state.findings.find(f=>f.id===existingId) : null;
+  editingFindingId = existingId;
+  const img = imageDataUrl || (existing && existing.image);
+  const d = existing || {deficiency:'', severity:'medium', location:'', description:'', recommendation:'', budget:''};
+
+  // Capture GPS in the background for new findings (auto-pins onto geo-referenced plan)
+  let capturedGPS = existing ? {lat:existing.lat, lng:existing.lng} : {lat:null, lng:null};
+  if(!existing && navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(
+      pos=>{ capturedGPS = {lat:pos.coords.latitude, lng:pos.coords.longitude}; },
+      ()=>{}, {enableHighAccuracy:true, timeout:8000, maximumAge:15000}
+    );
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-backdrop';
+  overlay.innerHTML = `
+    <div class="modal" style="position:relative;">
+      <button class="close-x" id="closeForm">✕</button>
+      <div class="modal-title">Finding Details</div>
+      <img src="${img}" style="width:100%;border-radius:8px;margin-bottom:14px;">
+      ${state.sections.length ? `
+      <label>Roof Section</label>
+      <div id="secChipRow">${state.sections.map(s=>`<span class="chip ${d.sectionId===s.id?'selected':''}" data-sec="${s.id}">${esc(s.name)}</span>`).join('')}</div>
+      ` : ''}
+      <label>Deficiency Type</label>
+      <div id="chipRow">${library.map(l=>`<span class="chip ${d.deficiency===l.name?'selected':''}" data-name="${esc(l.name)}">${esc(l.name)}</span>`).join('')}<span class="chip" data-name="__custom">+ Custom</span></div>
+      <input type="text" id="f-defCustom" placeholder="Custom deficiency name" style="display:${library.some(l=>l.name===d.deficiency)||!d.deficiency?'none':'block'};margin-top:6px;" value="${!library.some(l=>l.name===d.deficiency)?esc(d.deficiency):''}">
+      <label>Severity</label>
+      <select id="f-severity">
+        ${['low','medium','high','critical'].map(s=>`<option value="${s}" ${d.severity===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}
+      </select>
+      <label>Location on Roof</label>
+      <input type="text" id="f-location" value="${esc(d.location)}" placeholder="e.g. NE corner, near RTU-3">
+      <label>Description</label>
+      <textarea id="f-description" placeholder="What you observed...">${esc(d.description)}</textarea>
+      <label>Recommendation</label>
+      <textarea id="f-recommendation" placeholder="Recommended action...">${esc(d.recommendation)}</textarea>
+      <label>Budget Estimate (optional, $)</label>
+      <input type="text" id="f-budget" value="${esc(d.budget)}" placeholder="e.g. 2,500">
+      <div class="footer-actions">
+        ${existingId?'<button class="btn btn-danger" id="delFinding">Delete</button>':''}
+        <button class="btn btn-navy btn-block" id="saveFinding">Save Finding</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  let selectedName = d.deficiency;
+  let selectedSection = d.sectionId || (existing ? null : (window.__lastSection || (state.sections[0] && state.sections[0].id) || null));
+  if(!existing && selectedSection){
+    const pre = overlay.querySelector(`[data-sec="${selectedSection}"]`);
+    if(pre) pre.classList.add('selected');
+  }
+  overlay.querySelectorAll('[data-sec]').forEach(c=>{
+    c.onclick = ()=>{
+      overlay.querySelectorAll('[data-sec]').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');
+      selectedSection = c.dataset.sec;
+    };
+  });
+  overlay.querySelectorAll('.chip').forEach(c=>{
+    c.onclick = ()=>{
+      overlay.querySelectorAll('.chip').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');
+      const customInput = document.getElementById('f-defCustom');
+      if(c.dataset.name==='__custom'){
+        customInput.style.display='block'; customInput.value=''; customInput.focus();
+        selectedName = '__custom';
+      } else {
+        customInput.style.display='none';
+        selectedName = c.dataset.name;
+        const lib = library.find(l=>l.name===selectedName);
+        if(lib){
+          document.getElementById('f-severity').value = lib.severity;
+          if(!document.getElementById('f-recommendation').value){
+            document.getElementById('f-recommendation').value = lib.recommendation;
+          }
+        }
+      }
+    };
+  });
+
+  document.getElementById('closeForm').onclick = ()=> overlay.remove();
+  if(existingId){
+    document.getElementById('delFinding').onclick = ()=>{
+      if(confirm('Delete this finding?')){
+        state.findings = state.findings.filter(f=>f.id!==existingId);
+        autosave();
+        overlay.remove(); render();
+      }
+    };
+  }
+  document.getElementById('saveFinding').onclick = ()=>{
+    const customVal = document.getElementById('f-defCustom').value.trim();
+    const finalName = selectedName==='__custom' ? customVal : selectedName;
+    const record = {
+      id: existingId || ('f'+Date.now()),
+      image: img,
+      deficiency: finalName || 'Untitled finding',
+      severity: document.getElementById('f-severity').value,
+      location: document.getElementById('f-location').value,
+      description: document.getElementById('f-description').value,
+      recommendation: document.getElementById('f-recommendation').value,
+      budget: document.getElementById('f-budget').value,
+      sectionId: selectedSection,
+      lat: capturedGPS.lat, lng: capturedGPS.lng,
+      pin: existing ? existing.pin : undefined
+    };
+    window.__lastSection = selectedSection;
+    if(existingId){
+      const idx = state.findings.findIndex(f=>f.id===existingId);
+      state.findings[idx] = record;
+    } else {
+      state.findings.push(record);
+    }
+    autoPinAll();
+    autosave();
+    overlay.remove(); render();
+  };
+}
+
+function openFindingDetail(id){
+  const f = state.findings.find(x=>x.id===id);
+  if(f) openFindingForm(null, id);
+}
+
+/* ---------------- Roof Plan (aerial map + geo pins) ---------------- */
+const TILE_Z = 19;
+function mercY(lat){ return Math.log(Math.tan(Math.PI/4 + lat*Math.PI/360)); }
+function tile2lon(x,z){ return x/Math.pow(2,z)*360-180; }
+function tile2lat(y,z){ const n=Math.PI-2*Math.PI*y/Math.pow(2,z); return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n))); }
+
+function latLngToFracB(lat,lng,b){
+  if(!b) return null;
+  const fx = (lng - b.west)/(b.east - b.west);
+  const fy = (mercY(b.north) - mercY(lat))/(mercY(b.north) - mercY(b.south));
+  if(fx<0||fx>1||fy<0||fy>1) return null; // outside the image
+  return {fx,fy};
+}
+
+function loadTile(z,x,y){
+  return new Promise((res,rej)=>{
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = ()=>res(img);
+    img.onerror = ()=>rej(new Error('tile failed'));
+    img.src = `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  });
+}
+
+async function fetchAerialForAddress(addr, zoom){
+  const Z = zoom || TILE_Z;
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(addr));
+  const js = await r.json();
+  if(!js || !js.length) throw new Error('Address not found. Try a simpler form of the address.');
+  const lat = parseFloat(js[0].lat), lon = parseFloat(js[0].lon);
+  const n = Math.pow(2, Z);
+  const xt = Math.floor((lon+180)/360*n);
+  const yt = Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);
+  const canvas = document.createElement('canvas');
+  canvas.width = 768; canvas.height = 768;
+  const ctx = canvas.getContext('2d');
+  const jobs = [];
+  for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){
+    jobs.push(loadTile(Z, xt+dx, yt+dy).then(img=>ctx.drawImage(img,(dx+1)*256,(dy+1)*256)));
+  }
+  await Promise.all(jobs);
+  ctx.fillStyle='rgba(255,255,255,.75)';
+  ctx.fillRect(0,748,768,20);
+  ctx.fillStyle='#333'; ctx.font='11px Arial';
+  ctx.fillText('Imagery © Esri World Imagery', 8, 762);
+  return {
+    image: canvas.toDataURL('image/jpeg',0.88),
+    bounds: { west:tile2lon(xt-1,Z), east:tile2lon(xt+2,Z), north:tile2lat(yt-1,Z), south:tile2lat(yt+2,Z) },
+    source: 'aerial'
+  };
+}
+
+let placingPinFor = null;
+let planScope = 'overall';
+let fetchZoom = 19;
+
+function getPlan(scope){
+  if(scope==='overall') return state.plans.overall;
+  if(!state.plans.bySection[scope]) state.plans.bySection[scope] = {image:null,bounds:null,source:null};
+  return state.plans.bySection[scope];
+}
+function scopeFindings(scope){
+  return scope==='overall' ? state.findings : state.findings.filter(f=>f.sectionId===scope);
+}
+
+function planView(){
+  const scopes = [{id:'overall',name:'Overall'}].concat(state.sections.map(s=>({id:s.id,name:s.name})));
+  const plan = getPlan(planScope);
+  const hasPlan = !!plan.image;
+  const flist = scopeFindings(planScope);
+  const pinned = flist.filter(f=>f.pins && f.pins[planScope]).length;
+  return `
+  <div class="card">
+    <h2>Roof Plan / Aerial</h2>
+    <div class="section-note">Each roof area can have its own map. Pick an area, then fetch an aerial or import a screenshot for it.</div>
+    <div style="margin-bottom:10px;">${scopes.map(s=>`<span class="chip ${planScope===s.id?'selected':''}" data-scope="${s.id}">${esc(s.name)}</span>`).join('')}</div>
+    ${!hasPlan ? `
+      <div class="row" style="margin-bottom:8px;align-items:center;">
+        <span class="muted">Zoom:</span>
+        ${[['18','Wide'],['19','Standard'],['20','Close']].map(([z,l])=>`<span class="chip ${fetchZoom==z?'selected':''}" data-zoom="${z}">${l}</span>`).join('')}
+      </div>
+      <button class="btn btn-primary btn-block" id="fetchMapBtn">🛰 Fetch Aerial from Address</button>
+      <button class="btn btn-ghost btn-block" id="importPlanBtn" style="margin-top:10px;">🖼 Import Screenshot / Roof Plan</button>
+      <input type="file" id="planFile" accept="image/*" style="display:none;">
+      <div class="muted" id="mapStatus" style="margin-top:10px;"></div>
+    ` : `
+      <div class="section-note">${plan.bounds
+        ? `Geo-referenced — findings with GPS auto-pin. ${pinned} of ${flist.length} finding(s) pinned on this plan. Tap a finding below, then tap the map to place or move its pin.`
+        : `Imported image (no geo-reference) — tap a finding below, then tap the map to place its pin manually.`}</div>
+      <div style="position:relative;">
+        <canvas id="planCanvas" style="width:100%;border-radius:8px;touch-action:manipulation;"></canvas>
+      </div>
+      <div id="pinChips" style="margin-top:10px;">
+        ${flist.map(f=>{const i=state.findings.indexOf(f);const hp=f.pins&&f.pins[planScope];return `<span class="chip" data-pin="${f.id}" style="${hp?'':'border-color:var(--orange);color:var(--orange);'}">${i+1}. ${esc(f.deficiency)}${hp?' 📍':''}</span>`;}).join('') || '<span class="muted">No findings for this area yet.</span>'}
+      </div>
+      <div class="muted" id="placeHint" style="margin-top:6px;display:none;color:var(--orange);font-weight:700;">Now tap the map to place this pin.</div>
+      <button class="btn btn-danger btn-block" id="removePlanBtn" style="margin-top:14px;">Remove This Plan Image</button>
+    `}
+  </div>`;
+}
+
+function drawPlanCanvas(){
+  const canvas = document.getElementById('planCanvas');
+  const plan = getPlan(planScope);
+  if(!canvas || !plan.image) return;
+  const img = new Image();
+  img.onload = ()=>{
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img,0,0);
+    drawPins(ctx, canvas.width, canvas.height, planScope);
+  };
+  img.src = plan.image;
+}
+
+function drawPins(ctx, w, h, scope){
+  scopeFindings(scope).forEach(f=>{
+    const i = state.findings.indexOf(f);
+    const pin = f.pins && f.pins[scope];
+    if(!pin) return;
+    const x = pin.fx*w, y = pin.fy*h;
+    const r = Math.max(14, w*0.022);
+    ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI);
+    ctx.fillStyle = '#E87722'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r*1.1)}px Arial`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String(i+1), x, y);
+  });
+}
+
+function bindPlanEvents(){
+  document.querySelectorAll('[data-scope]').forEach(c=>{
+    c.onclick = ()=>{ planScope = c.dataset.scope; placingPinFor=null; render(); };
+  });
+  document.querySelectorAll('[data-zoom]').forEach(c=>{
+    c.onclick = ()=>{ fetchZoom = +c.dataset.zoom; render(); };
+  });
+  const fetchBtn = document.getElementById('fetchMapBtn');
+  if(fetchBtn) fetchBtn.onclick = async ()=>{
+    const addr = state.project.address;
+    const status = document.getElementById('mapStatus');
+    if(!addr){ status.textContent = 'Enter the site address on the Project Info tab first.'; return; }
+    status.textContent = 'Locating address and fetching imagery…';
+    fetchBtn.disabled = true;
+    try{
+      const result = await fetchAerialForAddress(addr, fetchZoom);
+      const plan = getPlan(planScope);
+      plan.image = result.image; plan.bounds = result.bounds; plan.source = 'aerial';
+      autoPinAll();
+      autosave(); render();
+    }catch(err){
+      status.textContent = '⚠ ' + err.message + ' You can import a screenshot instead.';
+      fetchBtn.disabled = false;
+    }
+  };
+  const importBtn = document.getElementById('importPlanBtn');
+  const planFile = document.getElementById('planFile');
+  if(importBtn) importBtn.onclick = ()=> planFile.click();
+  if(planFile) planFile.onchange = (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const plan = getPlan(planScope);
+      plan.image = reader.result; plan.bounds = null; plan.source = 'imported';
+      autosave(); render();
+    };
+    reader.readAsDataURL(file);
+  };
+  const removeBtn = document.getElementById('removePlanBtn');
+  if(removeBtn) removeBtn.onclick = ()=>{
+    if(confirm('Remove this plan image? Its pins will be cleared.')){
+      const plan = getPlan(planScope);
+      plan.image=null; plan.bounds=null; plan.source=null;
+      state.findings.forEach(f=>{ if(f.pins) delete f.pins[planScope]; });
+      autosave(); render();
+    }
+  };
+  const canvas = document.getElementById('planCanvas');
+  if(canvas){
+    drawPlanCanvas();
+    document.querySelectorAll('[data-pin]').forEach(c=>{
+      c.onclick = ()=>{
+        placingPinFor = c.dataset.pin;
+        document.querySelectorAll('[data-pin]').forEach(x=>x.classList.remove('selected'));
+        c.classList.add('selected');
+        document.getElementById('placeHint').style.display='block';
+      };
+    });
+    canvas.onclick = (e)=>{
+      if(!placingPinFor) return;
+      const r = canvas.getBoundingClientRect();
+      const fx = (e.clientX - r.left)/r.width;
+      const fy = (e.clientY - r.top)/r.height;
+      const f = state.findings.find(x=>x.id===placingPinFor);
+      if(f){ if(!f.pins) f.pins={}; f.pins[planScope] = {fx,fy,manual:true}; autosave(); }
+      placingPinFor = null;
+      render();
+    };
+  }
+}
+
+function autoPinAll(){
+  const scopes = [['overall', state.plans.overall]].concat(Object.entries(state.plans.bySection));
+  scopes.forEach(([scope, plan])=>{
+    if(!plan || !plan.bounds) return;
+    scopeFindings(scope).forEach(f=>{
+      if(!f.pins) f.pins={};
+      if(f.pins[scope] && f.pins[scope].manual) return;
+      if(f.lat!=null && f.lng!=null){
+        const p = latLngToFracB(f.lat, f.lng, plan.bounds);
+        if(p) f.pins[scope]=p;
+      }
+    });
+  });
+}
+
+/* Composite plan + pins for export */
+function planCompositeDataUrl(scope){
+  return new Promise((resolve)=>{
+    const plan = getPlan(scope);
+    if(!plan.image) return resolve(null);
+    const img = new Image();
+    img.onload = ()=>{
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img,0,0);
+      drawPins(ctx, c.width, c.height, scope);
+      resolve(c.toDataURL('image/jpeg',0.88));
+    };
+    img.src = plan.image;
+  });
+}
+
+function libraryView(){
+  return `
+  <div class="card">
+    <h2>Deficiency Library</h2>
+    <div class="section-note">Saved on this device. Used as quick-tap options when logging findings.</div>
+    <div id="libList">
+      ${library.map((l,i)=>`
+        <div class="lib-item">
+          <div style="flex:1;min-width:0;">
+            <div class="name">${esc(l.name)}</div>
+            <div class="rec">${esc(l.recommendation||'')}</div>
+            ${l.definition?`<div class="rec" style="font-style:italic;margin-top:3px;">Def: ${esc(l.definition)}</div>`:''}
+            <span class="sev-badge sev-${l.severity}">${l.severity}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button class="btn btn-ghost btn-sm" data-editlib="${i}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-del="${i}">Remove</button>
+          </div>
+        </div>`).join('')}
+    </div>
+    <button class="btn btn-primary btn-block" id="addLibBtn" style="margin-top:14px;">+ Add Deficiency Type</button>
+  </div>`;
+}
+
+function bindLibraryEvents(){
+  document.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick = async ()=>{
+      library.splice(parseInt(b.dataset.del),1);
+      await saveLibrary(); render();
+    };
+  });
+  const addBtn = document.getElementById('addLibBtn');
+  if(addBtn) addBtn.onclick = ()=>openAddLibraryModal(null);
+  document.querySelectorAll('[data-editlib]').forEach(b=>{
+    b.onclick = ()=> openAddLibraryModal(parseInt(b.dataset.editlib));
+  });
+}
+
+function openAddLibraryModal(editIndex){
+  const editing = editIndex!=null ? library[editIndex] : null;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-backdrop';
+  overlay.innerHTML = `
+    <div class="modal" style="position:relative;">
+      <button class="close-x" id="closeLib">✕</button>
+      <div class="modal-title">${editing?'Edit':'New'} Deficiency Type</div>
+      <label>Name</label>
+      <input type="text" id="lib-name" placeholder="e.g. Skylight seal failure" value="${editing?esc(editing.name):''}">
+      <label>Default Severity</label>
+      <select id="lib-sev">${['low','medium','high','critical'].map(s=>`<option value="${s}" ${editing&&editing.severity===s?'selected':''}>${s}</option>`).join('')}</select>
+      <label>Default Recommendation</label>
+      <textarea id="lib-rec" placeholder="Standard recommended action for this deficiency">${editing?esc(editing.recommendation||''):''}</textarea>
+      <label>Definition (for report glossary)</label>
+      <textarea id="lib-def" placeholder="Plain-language definition. If your firm licenses the NRCA manual, you may enter your licensed wording here.">${editing?esc(editing.definition||''):''}</textarea>
+      <button class="btn btn-navy btn-block" style="margin-top:14px;" id="saveLib">${editing?'Save Changes':'Add to Library'}</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.getElementById('closeLib').onclick = ()=> overlay.remove();
+  document.getElementById('saveLib').onclick = async ()=>{
+    const name = document.getElementById('lib-name').value.trim();
+    if(!name) return;
+    const item = {name, severity:document.getElementById('lib-sev').value, recommendation:document.getElementById('lib-rec').value, definition:document.getElementById('lib-def').value};
+    if(editing) library[editIndex] = item; else library.push(item);
+    await saveLibrary();
+    overlay.remove(); render();
+  };
+}
+
+/* ---------------- Review & Export ---------------- */
+function budgetNum(v){ return parseFloat(String(v||'').replace(/[^0-9.]/g,''))||0; }
+function sectionSubtotals(){
+  const out = state.sections.map(s=>({name:s.name, total: state.findings.filter(f=>f.sectionId===s.id).reduce((a,f)=>a+budgetNum(f.budget),0)}));
+  const un = state.findings.filter(f=>!f.sectionId || !state.sections.some(s=>s.id===f.sectionId)).reduce((a,f)=>a+budgetNum(f.budget),0);
+  if(un>0) out.push({name:'Unassigned', total:un});
+  return out;
+}
+
+function reviewView(){
+  const p = state.project;
+  const sevCounts = {low:0,medium:0,high:0,critical:0};
+  state.findings.forEach(f=>sevCounts[f.severity] = (sevCounts[f.severity]||0)+1);
+  const subs = sectionSubtotals();
+  const grand = subs.reduce((a,s)=>a+s.total,0);
+  const cp = state.capitalPlan;
+  const planBlock = (key,label,ph) => `
+    <div style="border:1.5px solid var(--gray-mid);border-radius:8px;padding:12px;margin-bottom:12px;">
+      <div style="font-weight:700;color:var(--navy);font-size:13.5px;margin-bottom:6px;">${label}</div>
+      <textarea data-cp-n="${key}" placeholder="${ph}">${esc(cp[key].narrative)}</textarea>
+      <label>Estimated Budget ($)</label>
+      <input type="text" data-cp-b="${key}" value="${esc(cp[key].budget)}" placeholder="e.g. 45,000">
+    </div>`;
+  return `
+  <div class="card">
+    <h2>Survey Summary</h2>
+    <div class="stat"><span>Project</span><strong>${esc(p.projectName||p.clientName||'—')}</strong></div>
+    <div class="stat"><span>Date</span><strong>${p.date||'—'}</strong></div>
+    <div class="stat"><span>Roof Sections</span><strong>${state.sections.length||'—'}</strong></div>
+    <div class="stat"><span>Total Findings</span><strong>${state.findings.length}</strong></div>
+    <div class="stat"><span>By Severity</span><strong>Low ${sevCounts.low} · Med ${sevCounts.medium} · High ${sevCounts.high} · Crit ${sevCounts.critical}</strong></div>
+    ${subs.filter(s=>s.total>0).map(s=>`<div class="stat"><span>${esc(s.name)} budget</span><strong>$${s.total.toLocaleString()}</strong></div>`).join('')}
+    ${grand>0?`<div class="stat"><span><strong>Repair budget total</strong></span><strong style="color:var(--orange);">$${grand.toLocaleString()}</strong></div>`:''}
+  </div>
+  <div class="card">
+    <h2>Overall Recommendations</h2>
+    <div class="section-note">General narrative for the report (optional — leave blank to omit this section).</div>
+    <textarea id="r-recommendations" placeholder="Overall condition assessment and recommended next steps...">${esc(state.overallRecommendations)}</textarea>
+  </div>
+  <div class="card">
+    <h2>Capital Planning Options</h2>
+    <div class="section-note">Give the client planning-horizon choices. Any option left fully blank is omitted from the report.</div>
+    ${planBlock('fiveYear','5-Year Plan','Scope of repairs to reach a 5-year serviceable horizon...')}
+    ${planBlock('tenYear','10-Year Plan','Scope of restoration/overlay to reach a 10-year horizon...')}
+    ${planBlock('longTerm','Long-Term Fix','Full replacement / long-term solution scope...')}
+  </div>
+  <div class="card">
+    <h2>Budget Notes</h2>
+    <div class="section-note">Optional general notes (assumptions, exclusions, phasing). Omitted if blank.</div>
+    <textarea id="r-budget" placeholder="Assumptions, mobilization, exclusions...">${esc(state.budgetNotes)}</textarea>
+  </div>
+  <div class="card">
+    <h2>Save & Export</h2>
+    <div class="section-note"><strong>Important:</strong> "Save to Files" writes a permanent survey file to your Files app (iCloud Drive). Files are safe even if Safari's cache or cookies are cleared — save at the end of every survey. Bring the file back to Claude to generate the branded Word report.</div>
+    <button class="btn btn-primary btn-block" id="exportBtn">💾 Save Survey to Files (.json)</button>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn btn-ghost btn-block" id="importBtn">📂 Open / Resume Saved Survey</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none;">
+    </div>
+    <button class="btn btn-danger btn-block" id="newSurveyBtn" style="margin-top:10px;">🗒 Start New Survey (clears current)</button>
+  </div>
+  <div class="card">
+    <h2>Library Backup</h2>
+    <div class="section-note">Your deficiency library lives in browser storage. Back it up to Files occasionally so it survives a cache clear.</div>
+    <div class="row">
+      <button class="btn btn-ghost btn-block" id="libExportBtn">💾 Back Up Library</button>
+      <button class="btn btn-ghost btn-block" id="libImportBtn">📂 Restore Library</button>
+      <input type="file" id="libImportFile" accept="application/json" style="display:none;">
+    </div>
+  </div>`;
+}
+
+function bindReviewEvents(){
+  const rec = document.getElementById('r-recommendations');
+  if(rec) rec.addEventListener('input', ()=>{ state.overallRecommendations = rec.value; autosave(); });
+  const bud = document.getElementById('r-budget');
+  if(bud) bud.addEventListener('input', ()=>{ state.budgetNotes = bud.value; autosave(); });
+  document.querySelectorAll('[data-cp-n]').forEach(t=>{
+    t.addEventListener('input', ()=>{ state.capitalPlan[t.dataset.cpN].narrative = t.value; autosave(); });
+  });
+  document.querySelectorAll('[data-cp-b]').forEach(t=>{
+    t.addEventListener('input', ()=>{ state.capitalPlan[t.dataset.cpB].budget = t.value; autosave(); });
+  });
+  const exportBtn = document.getElementById('exportBtn');
+  if(exportBtn) exportBtn.onclick = doExport;
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+  if(importBtn) importBtn.onclick = ()=> importFile.click();
+  if(importFile) importFile.onchange = doImport;
+  const newBtn = document.getElementById('newSurveyBtn');
+  if(newBtn) newBtn.onclick = ()=>{
+    if(confirm('Start a new survey? Make sure the current one is saved to Files first — unsaved data will be lost.')){
+      clearAutosave();
+      state = { project:{ clientName:'', projectName:'', address:'', inspector:state.project.inspector, date:new Date().toISOString().slice(0,10), time:new Date().toTimeString().slice(0,5), weather:'', roofType:'', sqft:'', roofAge:'', stories:'', access:'' }, sections:[], plans:{overall:{image:null,bounds:null,source:null},bySection:{}}, findings:[], capitalPlan:{fiveYear:{narrative:'',budget:''},tenYear:{narrative:'',budget:''},longTerm:{narrative:'',budget:''}}, overallRecommendations:'', budgetNotes:'' };
+      activeTab='project'; render();
+    }
+  };
+  const libExp = document.getElementById('libExportBtn');
+  if(libExp) libExp.onclick = ()=>{
+    const blob = new Blob([JSON.stringify({library}, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'deficiency_library_backup.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  };
+  const libImpBtn = document.getElementById('libImportBtn');
+  const libImpFile = document.getElementById('libImportFile');
+  if(libImpBtn) libImpBtn.onclick = ()=> libImpFile.click();
+  if(libImpFile) libImpFile.onchange = (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        if(Array.isArray(data.library)){ library = data.library; await saveLibrary(); render(); alert('Library restored.'); }
+        else alert('That file does not contain a library backup.');
+      }catch(err){ alert('Could not read that file.'); }
+    };
+    reader.readAsText(file);
+  };
+}
+
+async function doExport(){
+  const plansOut = { overall:null, bySection:{} };
+  if(state.plans.overall.image){
+    plansOut.overall = {...state.plans.overall, composite: await planCompositeDataUrl('overall')};
+  }
+  for(const sid of Object.keys(state.plans.bySection)){
+    if(state.plans.bySection[sid].image){
+      plansOut.bySection[sid] = {...state.plans.bySection[sid], composite: await planCompositeDataUrl(sid)};
+    }
+  }
+  // definitions for deficiency types actually used
+  const usedNames = [...new Set(state.findings.map(f=>f.deficiency).filter(Boolean))];
+  const definitions = {};
+  usedNames.forEach(n=>{
+    const lib = library.find(l=>l.name===n);
+    if(lib && lib.definition) definitions[n] = lib.definition;
+  });
+  const payload = { exportedAt: new Date().toISOString(), ...state, plans: plansOut, definitions };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const nameSlug = (state.project.projectName || state.project.clientName || 'roof-survey').replace(/[^a-z0-9]+/gi,'_');
+  a.href = url; a.download = `${nameSlug}_survey_${state.project.date}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function doImport(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      state.project = data.project || state.project;
+      state.sections = data.sections || [];
+      state.capitalPlan = data.capitalPlan || {fiveYear:{narrative:'',budget:''},tenYear:{narrative:'',budget:''},longTerm:{narrative:'',budget:''}};
+      state.findings = data.findings || [];
+      state.findings.forEach(f=>{ if(f.pin && !f.pins) f.pins = {overall:f.pin}; });
+      if(data.plans){
+        state.plans = { overall: data.plans.overall ? {image:data.plans.overall.image,bounds:data.plans.overall.bounds,source:data.plans.overall.source} : {image:null,bounds:null,source:null}, bySection:{} };
+        Object.entries(data.plans.bySection||{}).forEach(([k,v])=>{ state.plans.bySection[k]={image:v.image,bounds:v.bounds,source:v.source}; });
+      } else if(data.plan){
+        state.plans = { overall:{image:data.plan.image,bounds:data.plan.bounds,source:data.plan.source}, bySection:{} };
+      } else {
+        state.plans = { overall:{image:null,bounds:null,source:null}, bySection:{} };
+      }
+      state.overallRecommendations = data.overallRecommendations || '';
+      state.budgetNotes = data.budgetNotes || '';
+      autosave();
+      render();
+      alert('Survey data loaded.');
+    }catch(err){ alert('Could not read that file.'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------------- Helpers ---------------- */
+function esc(s){ return (s||'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function bindViewEvents(){
+  if(activeTab==='project') bindProjectInputs();
+  if(activeTab==='plan') bindPlanEvents();
+  if(activeTab==='findings') bindFindingsEvents();
+  if(activeTab==='library') bindLibraryEvents();
+  if(activeTab==='review') bindReviewEvents();
+}
+
+window.addEventListener('beforeunload', (e)=>{
+  if(state.findings.length>0){ e.preventDefault(); e.returnValue=''; }
+});
+
+(async function init(){
+  await loadLibrary();
+  const restored = restoreAutosave();
+  render();
+  if(restored){
+    setTimeout(()=>{
+      const banner = document.createElement('div');
+      banner.style.cssText='position:fixed;top:calc(90px + env(safe-area-inset-top));left:16px;right:16px;background:#1B2A4A;color:#fff;padding:12px 14px;border-radius:10px;font-size:13px;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.3);';
+      banner.innerHTML='✓ Restored your in-progress survey. <span style="color:#E87722;font-weight:700;">Remember to Save to Files when done.</span>';
+      document.body.appendChild(banner);
+      setTimeout(()=>banner.remove(), 5000);
+    }, 300);
+  }
+})();
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}</script>
+</body>
+</html>
