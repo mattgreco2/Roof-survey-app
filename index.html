@@ -81,6 +81,13 @@
   .chip{display:inline-block;padding:5px 12px;border-radius:14px;font-size:12.5px;font-weight:600;border:1.5px solid var(--gray-mid);color:var(--text);background:#fff;margin:3px 4px 3px 0;}
   .chip.selected{background:var(--navy);color:#fff;border-color:var(--navy);}
   .section-note{font-size:11.5px;color:var(--muted);margin-top:-4px;margin-bottom:10px;}
+  .ac-wrap{position:relative;}
+  .ac-list{position:absolute;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1.5px solid var(--gray-mid);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);z-index:40;max-height:230px;overflow-y:auto;display:none;}
+  .ac-item{padding:10px 11px;font-size:13.5px;border-bottom:1px solid var(--gray-mid);cursor:pointer;}
+  .ac-item:last-child{border-bottom:none;}
+  .ac-item:active{background:var(--gray);}
+  .pan-pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,40px);gap:4px;justify-content:center;margin-top:8px;}
+  .pan-pad .tool-btn-empty{visibility:hidden;}
   .footer-actions{display:flex;gap:10px;margin-top:16px;}
   .stat{display:flex;justify-content:space-between;padding:6px 0;font-size:13.5px;border-bottom:1px dashed var(--gray-mid);}
   .stat:last-child{border-bottom:none;}
@@ -104,7 +111,7 @@ const todayISO = new Date().toISOString().slice(0,10);
 const nowTime = new Date().toTimeString().slice(0,5);
 
 let state = {
-  project: { clientName:'', projectName:'', address:'', inspector:'', date:todayISO, time:nowTime,
+  project: { clientName:'', projectName:'', address:'', lat:null, lng:null, inspector:'', date:todayISO, time:nowTime,
              weather:'', roofType:'', sqft:'', roofAge:'', stories:'', access:'' },
   sections: [],   // [{id, name, budgetNotes}]
   plans: { overall:{image:null,bounds:null,source:null}, bySection:{} },
@@ -227,7 +234,11 @@ function projectView(){
     <label>Project / Site Name</label>
     <input type="text" id="f-projectName" value="${esc(p.projectName)}" placeholder="e.g. Mallard Creek Facility">
     <label>Site Address</label>
-    <input type="text" id="f-address" value="${esc(p.address)}" placeholder="Street, City, State">
+    <div class="ac-wrap">
+      <input type="text" id="f-address" value="${esc(p.address)}" placeholder="Search a street address or business name..." autocomplete="off">
+      <div class="ac-list" id="addressSuggestions"></div>
+    </div>
+    <div class="section-note" style="margin-top:6px;">Start typing an address or a business name (e.g. "Charlotte Water Mallard Creek") and pick the match from the list.</div>
     <label>Inspector Name</label>
     <input type="text" id="f-inspector" value="${esc(p.inspector)}" placeholder="Your name">
     <div class="row2">
@@ -275,7 +286,13 @@ function bindProjectInputs(){
     'f-sqft':'sqft','f-roofAge':'roofAge','f-access':'access'};
   Object.keys(map).forEach(id=>{
     const el = document.getElementById(id);
-    if(el) el.addEventListener('input', ()=>{ state.project[map[id]] = el.value; autosave(); });
+    if(el) el.addEventListener('input', ()=>{ state.project[map[id]] = el.value; if(id==='f-address'){ state.project.lat=null; state.project.lng=null; } autosave(); });
+  });
+  setupAutocomplete('f-address','addressSuggestions', r=>{
+    state.project.address = r.display_name;
+    state.project.lat = parseFloat(r.lat);
+    state.project.lng = parseFloat(r.lon);
+    autosave();
   });
   document.querySelectorAll('[data-secname]').forEach(inp=>{
     inp.addEventListener('input', ()=>{ state.sections[+inp.dataset.secname].name = inp.value; autosave(); });
@@ -336,16 +353,34 @@ function bindFindingsEvents(){
 }
 
 function startNewFinding(){
-  const input = document.createElement('input');
-  input.type='file'; input.accept='image/*'; input.capture='environment';
-  input.onchange = (e)=>{
-    const file = e.target.files[0];
-    if(!file) return;
-    const reader = new FileReader();
-    reader.onload = ()=> openAnnotator(reader.result);
-    reader.readAsDataURL(file);
-  };
-  input.click();
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-backdrop';
+  overlay.innerHTML = `
+    <div class="modal" style="position:relative;">
+      <button class="close-x" id="closePhotoChoice">✕</button>
+      <div class="modal-title">Add Finding Photo</div>
+      <button class="btn btn-primary btn-block" id="takePhotoBtn" style="margin-bottom:10px;">📷 Take Photo</button>
+      <button class="btn btn-ghost btn-block" id="chooseLibraryBtn">🖼 Choose from Camera Roll</button>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  function pickFile(useCamera){
+    const input = document.createElement('input');
+    input.type='file'; input.accept='image/*';
+    if(useCamera) input.capture='environment';
+    input.onchange = (e)=>{
+      const file = e.target.files[0];
+      overlay.remove();
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=> openAnnotator(reader.result);
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+  document.getElementById('closePhotoChoice').onclick = ()=> overlay.remove();
+  document.getElementById('takePhotoBtn').onclick = ()=> pickFile(true);
+  document.getElementById('chooseLibraryBtn').onclick = ()=> pickFile(false);
 }
 
 /* ---------------- Annotation Modal ---------------- */
@@ -647,12 +682,14 @@ function loadTile(z,x,y){
   });
 }
 
-async function fetchAerialForAddress(addr, zoom){
-  const Z = zoom || TILE_Z;
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(addr));
+async function geocodeQuery(q){
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q='+encodeURIComponent(q));
   const js = await r.json();
-  if(!js || !js.length) throw new Error('Address not found. Try a simpler form of the address.');
-  const lat = parseFloat(js[0].lat), lon = parseFloat(js[0].lon);
+  return js || [];
+}
+
+async function fetchAerialForLatLon(lat, lon, zoom){
+  const Z = zoom || TILE_Z;
   const n = Math.pow(2, Z);
   const xt = Math.floor((lon+180)/360*n);
   const yt = Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);
@@ -671,13 +708,62 @@ async function fetchAerialForAddress(addr, zoom){
   return {
     image: canvas.toDataURL('image/jpeg',0.88),
     bounds: { west:tile2lon(xt-1,Z), east:tile2lon(xt+2,Z), north:tile2lat(yt-1,Z), south:tile2lat(yt+2,Z) },
-    source: 'aerial'
+    source: 'aerial',
+    center: {lat, lon},
+    zoom: Z
   };
+}
+
+async function fetchAerialForAddress(addr, zoom){
+  const results = await geocodeQuery(addr);
+  if(!results.length) throw new Error('Address not found. Try a simpler form of the address, or search by business name.');
+  return fetchAerialForLatLon(parseFloat(results[0].lat), parseFloat(results[0].lon), zoom);
+}
+
+/* Generic address/business-name autocomplete. Attaches to a text input + a sibling .ac-list;
+   onPick receives the raw Nominatim result the user selected. */
+function setupAutocomplete(inputId, listId, onPick){
+  const input = document.getElementById(inputId);
+  const list = document.getElementById(listId);
+  if(!input || !list) return;
+  let debounceT = null, seq = 0;
+  input.addEventListener('input', ()=>{
+    const q = input.value.trim();
+    clearTimeout(debounceT);
+    if(q.length < 3){ list.style.display='none'; list.innerHTML=''; return; }
+    debounceT = setTimeout(async ()=>{
+      const mySeq = ++seq;
+      list.innerHTML = '<div class="muted" style="padding:9px 11px;">Searching…</div>';
+      list.style.display = 'block';
+      try{
+        const results = await geocodeQuery(q);
+        if(mySeq !== seq) return;
+        if(!results.length){ list.innerHTML = '<div class="muted" style="padding:9px 11px;">No matches — try a different spelling or a nearby business name.</div>'; return; }
+        list.innerHTML = results.map((r,i)=>`<div class="ac-item" data-i="${i}">${esc(r.display_name)}</div>`).join('');
+        list.querySelectorAll('.ac-item').forEach(el=>{
+          el.onmousedown = (e)=> e.preventDefault(); // keep focus so blur doesn't hide list first
+          el.onclick = ()=>{
+            const r = results[+el.dataset.i];
+            input.value = r.display_name;
+            list.style.display='none'; list.innerHTML='';
+            onPick(r);
+          };
+        });
+      }catch(e){
+        if(mySeq!==seq) return;
+        list.innerHTML = '<div class="muted" style="padding:9px 11px;">Search failed — check your connection.</div>';
+      }
+    }, 400);
+  });
+  input.addEventListener('focus', ()=>{ if(list.innerHTML) list.style.display='block'; });
+  input.addEventListener('blur', ()=> setTimeout(()=>{ list.style.display='none'; }, 150));
 }
 
 let placingPinFor = null;
 let planScope = 'overall';
 let fetchZoom = 19;
+let planSearchPick = null;
+let planSearchOpen = false;
 
 function getPlan(scope){
   if(scope==='overall') return state.plans.overall;
@@ -686,6 +772,21 @@ function getPlan(scope){
 }
 function scopeFindings(scope){
   return scope==='overall' ? state.findings : state.findings.filter(f=>f.sectionId===scope);
+}
+
+function mapSearchPanel(hasPlan){
+  return `
+    <div class="ac-wrap">
+      <input type="text" id="planSearchInput" placeholder="Search address or business name..." value="${hasPlan?'':esc(state.project.address)}" autocomplete="off">
+      <div class="ac-list" id="planSuggestions"></div>
+    </div>
+    <div class="section-note" style="margin-top:6px;">Pick the correct match from the list, or just fetch on the typed text.</div>
+    <div class="row" style="margin-bottom:8px;align-items:center;">
+      <span class="muted">Zoom:</span>
+      ${[['18','Wide'],['19','Standard'],['20','Close']].map(([z,l])=>`<span class="chip ${fetchZoom==z?'selected':''}" data-zoom="${z}">${l}</span>`).join('')}
+    </div>
+    <button class="btn btn-primary btn-block" id="fetchMapBtn">🛰 ${hasPlan?'Fetch & Set as Center':'Fetch Aerial from Address'}</button>
+    <div class="muted" id="mapStatus" style="margin-top:10px;"></div>`;
 }
 
 function planView(){
@@ -697,17 +798,12 @@ function planView(){
   return `
   <div class="card">
     <h2>Roof Plan / Aerial</h2>
-    <div class="section-note">Each roof area can have its own map. Pick an area, then fetch an aerial or import a screenshot for it.</div>
+    <div class="section-note">Each roof area can have its own map. Search an address or business name, pick the correct match, then fetch aerial imagery — or import a screenshot for it.</div>
     <div style="margin-bottom:10px;">${scopes.map(s=>`<span class="chip ${planScope===s.id?'selected':''}" data-scope="${s.id}">${esc(s.name)}</span>`).join('')}</div>
     ${!hasPlan ? `
-      <div class="row" style="margin-bottom:8px;align-items:center;">
-        <span class="muted">Zoom:</span>
-        ${[['18','Wide'],['19','Standard'],['20','Close']].map(([z,l])=>`<span class="chip ${fetchZoom==z?'selected':''}" data-zoom="${z}">${l}</span>`).join('')}
-      </div>
-      <button class="btn btn-primary btn-block" id="fetchMapBtn">🛰 Fetch Aerial from Address</button>
+      ${mapSearchPanel(false)}
       <button class="btn btn-ghost btn-block" id="importPlanBtn" style="margin-top:10px;">🖼 Import Screenshot / Roof Plan</button>
       <input type="file" id="planFile" accept="image/*" style="display:none;">
-      <div class="muted" id="mapStatus" style="margin-top:10px;"></div>
     ` : `
       <div class="section-note">${plan.bounds
         ? `Geo-referenced — findings with GPS auto-pin. ${pinned} of ${flist.length} finding(s) pinned on this plan. Tap a finding below, then tap the map to place or move its pin.`
@@ -719,6 +815,17 @@ function planView(){
         ${flist.map(f=>{const i=state.findings.indexOf(f);const hp=f.pins&&f.pins[planScope];return `<span class="chip" data-pin="${f.id}" style="${hp?'':'border-color:var(--orange);color:var(--orange);'}">${i+1}. ${esc(f.deficiency)}${hp?' 📍':''}</span>`;}).join('') || '<span class="muted">No findings for this area yet.</span>'}
       </div>
       <div class="muted" id="placeHint" style="margin-top:6px;display:none;color:var(--orange);font-weight:700;">Now tap the map to place this pin.</div>
+      ${plan.bounds ? `
+      <div style="margin-top:14px;border-top:1px solid var(--gray-mid);padding-top:12px;">
+        <div class="muted" style="margin-bottom:4px;">Recenter map</div>
+        <div class="pan-pad">
+          <span class="tool-btn-empty"></span><button class="btn btn-ghost btn-sm" data-nudge="n">⬆</button><span class="tool-btn-empty"></span>
+          <button class="btn btn-ghost btn-sm" data-nudge="w">⬅</button><span class="muted" style="display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;">Pan</span><button class="btn btn-ghost btn-sm" data-nudge="e">➡</button>
+          <span class="tool-btn-empty"></span><button class="btn btn-ghost btn-sm" data-nudge="s">⬇</button><span class="tool-btn-empty"></span>
+        </div>
+        <button class="btn btn-ghost btn-block" id="recenterToggleBtn" style="margin-top:10px;">🔎 ${planSearchOpen?'Hide Search':'Search a New Location'}</button>
+        ${planSearchOpen ? `<div style="margin-top:10px;">${mapSearchPanel(true)}</div>` : ''}
+      </div>` : ''}
       <button class="btn btn-danger btn-block" id="removePlanBtn" style="margin-top:14px;">Remove This Plan Image</button>
     `}
   </div>`;
@@ -754,31 +861,79 @@ function drawPins(ctx, w, h, scope){
   });
 }
 
+async function doFetchForScope(btnEl){
+  const status = document.getElementById('mapStatus');
+  const input = document.getElementById('planSearchInput');
+  const query = (input && input.value.trim()) || state.project.address;
+  if(!query){
+    if(status) status.textContent = 'Enter an address or business name above (or fill in the Site Address on Project Info).';
+    return;
+  }
+  if(status) status.textContent = 'Locating and fetching imagery…';
+  if(btnEl) btnEl.disabled = true;
+  try{
+    const result = planSearchPick
+      ? await fetchAerialForLatLon(parseFloat(planSearchPick.lat), parseFloat(planSearchPick.lon), fetchZoom)
+      : await fetchAerialForAddress(query, fetchZoom);
+    const plan = getPlan(planScope);
+    plan.image = result.image; plan.bounds = result.bounds; plan.source = result.source; plan.center = result.center; plan.zoom = result.zoom;
+    scopeFindings(planScope).forEach(f=>{ if(f.pins) delete f.pins[planScope]; });
+    autoPinAll();
+    autosave();
+    planSearchPick = null;
+    planSearchOpen = false;
+    render();
+  }catch(err){
+    if(status) status.textContent = '⚠ ' + err.message + ' You can import a screenshot instead.';
+    if(btnEl) btnEl.disabled = false;
+  }
+}
+
+async function nudgePlan(dir, btnEl){
+  const plan = getPlan(planScope);
+  if(!plan.bounds) return;
+  const b = plan.bounds;
+  const lat = plan.center ? plan.center.lat : (b.north+b.south)/2;
+  const lon = plan.center ? plan.center.lon : (b.east+b.west)/2;
+  const zoom = plan.zoom || fetchZoom;
+  const dLat = (b.north - b.south) * 0.3;
+  const dLon = (b.east - b.west) * 0.3;
+  let nlat = lat, nlon = lon;
+  if(dir==='n') nlat += dLat;
+  if(dir==='s') nlat -= dLat;
+  if(dir==='e') nlon += dLon;
+  if(dir==='w') nlon -= dLon;
+  if(btnEl) btnEl.disabled = true;
+  try{
+    const result = await fetchAerialForLatLon(nlat, nlon, zoom);
+    plan.image = result.image; plan.bounds = result.bounds; plan.source = result.source; plan.center = result.center; plan.zoom = result.zoom;
+    scopeFindings(planScope).forEach(f=>{ if(f.pins && f.pins[planScope] && f.pins[planScope].manual) delete f.pins[planScope]; });
+    autoPinAll();
+    autosave();
+    render();
+  }catch(e){
+    alert('Could not load imagery in that direction: '+e.message);
+    if(btnEl) btnEl.disabled = false;
+  }
+}
+
 function bindPlanEvents(){
   document.querySelectorAll('[data-scope]').forEach(c=>{
-    c.onclick = ()=>{ planScope = c.dataset.scope; placingPinFor=null; render(); };
+    c.onclick = ()=>{ planScope = c.dataset.scope; placingPinFor=null; planSearchPick=null; planSearchOpen=false; render(); };
   });
   document.querySelectorAll('[data-zoom]').forEach(c=>{
     c.onclick = ()=>{ fetchZoom = +c.dataset.zoom; render(); };
   });
+  setupAutocomplete('planSearchInput', 'planSuggestions', r=>{ planSearchPick = r; });
+  const planSearchInput = document.getElementById('planSearchInput');
+  if(planSearchInput) planSearchInput.addEventListener('input', ()=>{ planSearchPick = null; });
   const fetchBtn = document.getElementById('fetchMapBtn');
-  if(fetchBtn) fetchBtn.onclick = async ()=>{
-    const addr = state.project.address;
-    const status = document.getElementById('mapStatus');
-    if(!addr){ status.textContent = 'Enter the site address on the Project Info tab first.'; return; }
-    status.textContent = 'Locating address and fetching imagery…';
-    fetchBtn.disabled = true;
-    try{
-      const result = await fetchAerialForAddress(addr, fetchZoom);
-      const plan = getPlan(planScope);
-      plan.image = result.image; plan.bounds = result.bounds; plan.source = 'aerial';
-      autoPinAll();
-      autosave(); render();
-    }catch(err){
-      status.textContent = '⚠ ' + err.message + ' You can import a screenshot instead.';
-      fetchBtn.disabled = false;
-    }
-  };
+  if(fetchBtn) fetchBtn.onclick = ()=> doFetchForScope(fetchBtn);
+  const recenterToggle = document.getElementById('recenterToggleBtn');
+  if(recenterToggle) recenterToggle.onclick = ()=>{ planSearchOpen = !planSearchOpen; render(); };
+  document.querySelectorAll('[data-nudge]').forEach(b=>{
+    b.onclick = ()=> nudgePlan(b.dataset.nudge, b);
+  });
   const importBtn = document.getElementById('importPlanBtn');
   const planFile = document.getElementById('planFile');
   if(importBtn) importBtn.onclick = ()=> planFile.click();
@@ -788,7 +943,7 @@ function bindPlanEvents(){
     const reader = new FileReader();
     reader.onload = ()=>{
       const plan = getPlan(planScope);
-      plan.image = reader.result; plan.bounds = null; plan.source = 'imported';
+      plan.image = reader.result; plan.bounds = null; plan.source = 'imported'; plan.center = null; plan.zoom = null;
       autosave(); render();
     };
     reader.readAsDataURL(file);
@@ -797,8 +952,9 @@ function bindPlanEvents(){
   if(removeBtn) removeBtn.onclick = ()=>{
     if(confirm('Remove this plan image? Its pins will be cleared.')){
       const plan = getPlan(planScope);
-      plan.image=null; plan.bounds=null; plan.source=null;
+      plan.image=null; plan.bounds=null; plan.source=null; plan.center=null; plan.zoom=null;
       state.findings.forEach(f=>{ if(f.pins) delete f.pins[planScope]; });
+      planSearchOpen = false;
       autosave(); render();
     }
   };
@@ -1020,7 +1176,7 @@ function bindReviewEvents(){
   if(newBtn) newBtn.onclick = ()=>{
     if(confirm('Start a new survey? Make sure the current one is saved to Files first — unsaved data will be lost.')){
       clearAutosave();
-      state = { project:{ clientName:'', projectName:'', address:'', inspector:state.project.inspector, date:new Date().toISOString().slice(0,10), time:new Date().toTimeString().slice(0,5), weather:'', roofType:'', sqft:'', roofAge:'', stories:'', access:'' }, sections:[], plans:{overall:{image:null,bounds:null,source:null},bySection:{}}, findings:[], capitalPlan:{fiveYear:{narrative:'',budget:''},tenYear:{narrative:'',budget:''},longTerm:{narrative:'',budget:''}}, overallRecommendations:'', budgetNotes:'' };
+      state = { project:{ clientName:'', projectName:'', address:'', lat:null, lng:null, inspector:state.project.inspector, date:new Date().toISOString().slice(0,10), time:new Date().toTimeString().slice(0,5), weather:'', roofType:'', sqft:'', roofAge:'', stories:'', access:'' }, sections:[], plans:{overall:{image:null,bounds:null,source:null},bySection:{}}, findings:[], capitalPlan:{fiveYear:{narrative:'',budget:''},tenYear:{narrative:'',budget:''},longTerm:{narrative:'',budget:''}}, overallRecommendations:'', budgetNotes:'' };
       activeTab='project'; render();
     }
   };
@@ -1091,8 +1247,8 @@ function doImport(e){
       state.findings = data.findings || [];
       state.findings.forEach(f=>{ if(f.pin && !f.pins) f.pins = {overall:f.pin}; });
       if(data.plans){
-        state.plans = { overall: data.plans.overall ? {image:data.plans.overall.image,bounds:data.plans.overall.bounds,source:data.plans.overall.source} : {image:null,bounds:null,source:null}, bySection:{} };
-        Object.entries(data.plans.bySection||{}).forEach(([k,v])=>{ state.plans.bySection[k]={image:v.image,bounds:v.bounds,source:v.source}; });
+        state.plans = { overall: data.plans.overall ? {image:data.plans.overall.image,bounds:data.plans.overall.bounds,source:data.plans.overall.source,center:data.plans.overall.center||null,zoom:data.plans.overall.zoom||null} : {image:null,bounds:null,source:null}, bySection:{} };
+        Object.entries(data.plans.bySection||{}).forEach(([k,v])=>{ state.plans.bySection[k]={image:v.image,bounds:v.bounds,source:v.source,center:v.center||null,zoom:v.zoom||null}; });
       } else if(data.plan){
         state.plans = { overall:{image:data.plan.image,bounds:data.plan.bounds,source:data.plan.source}, bySection:{} };
       } else {
